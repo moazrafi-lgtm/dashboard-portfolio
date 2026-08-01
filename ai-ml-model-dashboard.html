@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>model-watch — Training &amp; Inference Monitor</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+  :root{
+    --bg:#0A0E14;
+    --panel:#0F1520;
+    --edge:#1E2733;
+    --text:#D6DDE5;
+    --muted:#5C6B7A;
+    --green:#39FF88;
+    --blue:#4CC9F0;
+    --purple:#B983FF;
+    --amber:#FFB454;
+    --red:#FF6B6B;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    background:var(--bg);
+    color:var(--text);
+    font-family:'JetBrains Mono',monospace;
+    padding:28px;
+    font-size:13px;
+  }
+  .wrap{max-width:1300px;margin:0 auto;}
+
+  header{
+    display:flex;justify-content:space-between;align-items:center;
+    margin-bottom:20px;flex-wrap:wrap;gap:12px;
+    border-bottom:1px solid var(--edge);
+    padding-bottom:16px;
+  }
+  .prompt{color:var(--green);}
+  h1{font-size:19px;margin:0;font-weight:600;letter-spacing:-0.01em;}
+  .path{color:var(--muted);font-size:12px;margin-top:3px;}
+  .status{
+    display:flex;align-items:center;gap:8px;
+    background:var(--panel);border:1px solid var(--edge);
+    padding:7px 12px;border-radius:6px;font-size:12px;
+  }
+  .dot{width:8px;height:8px;border-radius:50%;background:var(--green);box-shadow:0 0 8px var(--green);}
+
+  .kpi-row{
+    display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:14px;
+  }
+  .kpi{
+    background:var(--panel);border:1px solid var(--edge);border-radius:8px;
+    padding:14px 16px;
+  }
+  .kpi-label{color:var(--muted);font-size:10.5px;text-transform:uppercase;letter-spacing:.08em;}
+  .kpi-value{font-size:24px;font-weight:700;margin:8px 0 4px;}
+  .kpi-value.green{color:var(--green);}
+  .kpi-value.blue{color:var(--blue);}
+  .kpi-value.purple{color:var(--purple);}
+  .kpi-value.amber{color:var(--amber);}
+  .kpi-delta{font-size:11px;color:var(--muted);}
+
+  .grid{display:grid;grid-template-columns:1.4fr 1fr;gap:12px;margin-bottom:12px;}
+  .panel{background:var(--panel);border:1px solid var(--edge);border-radius:8px;padding:18px 20px;}
+  .panel h2{
+    font-size:13px;font-weight:600;margin:0 0 14px;
+    display:flex;justify-content:space-between;align-items:center;
+    color:var(--text);
+  }
+  .tag{color:var(--muted);font-size:10.5px;text-transform:uppercase;}
+  .full-row{grid-column:1/-1;}
+
+  table{width:100%;border-collapse:collapse;font-size:12px;}
+  th{
+    text-align:left;color:var(--muted);font-size:10px;text-transform:uppercase;
+    border-bottom:1px solid var(--edge);padding:7px 6px;font-weight:500;
+  }
+  td{padding:8px 6px;border-bottom:1px solid var(--edge);}
+  tr:last-child td{border-bottom:none;}
+
+  .matrix{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin-top:6px;}
+  .cell{
+    aspect-ratio:1;display:flex;align-items:center;justify-content:center;
+    border-radius:4px;font-weight:700;font-size:15px;color:#0A0E14;
+  }
+  .matrix-labels{display:flex;justify-content:space-between;font-size:10px;color:var(--muted);margin-top:8px;}
+
+  .log{
+    background:#050810;border:1px solid var(--edge);border-radius:6px;
+    padding:12px 14px;font-size:11.5px;line-height:1.9;max-height:170px;overflow-y:auto;
+  }
+  .log .t{color:var(--muted);}
+  .log .ok{color:var(--green);}
+  .log .warn{color:var(--amber);}
+
+  .footer-note{
+    color:var(--muted);text-align:center;margin-top:20px;padding-top:14px;
+    border-top:1px solid var(--edge);font-size:11px;
+  }
+
+  @media (max-width:900px){
+    .kpi-row{grid-template-columns:repeat(2,1fr);}
+    .grid{grid-template-columns:1fr;}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <div>
+      <h1><span class="prompt">$</span> model-watch --deployment prod</h1>
+      <div class="path">churn-predictor-v4 · gradient-boosted ensemble · us-east-1</div>
+    </div>
+    <div class="status"><span class="dot"></span> LIVE · last checkpoint 4m ago</div>
+  </header>
+
+  <div class="kpi-row">
+    <div class="kpi">
+      <div class="kpi-label">Validation Accuracy</div>
+      <div class="kpi-value green">94.2%</div>
+      <div class="kpi-delta">+0.6pp since v3</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">F1 Score</div>
+      <div class="kpi-value blue">0.918</div>
+      <div class="kpi-delta">precision 0.91 · recall 0.93</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">Inference Latency (p95)</div>
+      <div class="kpi-value amber">42ms</div>
+      <div class="kpi-delta">-8ms after quantization</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">Data Drift Score</div>
+      <div class="kpi-value purple">0.03</div>
+      <div class="kpi-delta">within threshold (&lt;0.10)</div>
+    </div>
+  </div>
+
+  <div class="grid">
+    <div class="panel">
+      <h2>Training Curves <span class="tag">loss &amp; accuracy / epoch</span></h2>
+      <canvas id="trainCurves"></canvas>
+    </div>
+    <div class="panel">
+      <h2>Confusion Matrix <span class="tag">test set, n=4,820</span></h2>
+      <div class="matrix">
+        <div class="cell" style="background:#39FF88;">1842</div>
+        <div class="cell" style="background:#2A4A3A;color:#D6DDE5;">96</div>
+        <div class="cell" style="background:#2A2A44;color:#D6DDE5;">118</div>
+        <div class="cell" style="background:#B983FF;">2764</div>
+      </div>
+      <div class="matrix-labels">
+        <span>Pred: Churn / No-Churn</span>
+        <span>Actual rows ↓</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="grid">
+    <div class="panel">
+      <h2>Feature Importance <span class="tag">SHAP mean |value|</span></h2>
+      <canvas id="featureBar"></canvas>
+    </div>
+    <div class="panel">
+      <h2>Model Comparison</h2>
+      <table>
+        <thead><tr><th>Model</th><th>Accuracy</th><th>F1</th><th>Latency</th></tr></thead>
+        <tbody id="modelTable"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="panel full-row">
+    <h2>Recent Training Log</h2>
+    <div class="log" id="trainLog"></div>
+  </div>
+
+  <div class="footer-note">Sample / synthetic data for portfolio demonstration purposes only · Built with Chart.js</div>
+</div>
+
+<script>
+const c = { green:'#39FF88', blue:'#4CC9F0', purple:'#B983FF', amber:'#FFB454', red:'#FF6B6B', muted:'#5C6B7A', edge:'#1E2733' };
+Chart.defaults.font.family = "'JetBrains Mono', monospace";
+Chart.defaults.color = c.muted;
+
+// 1. Training curves
+const epochs = Array.from({length:20}, (_,i)=>i+1);
+const trainLoss = epochs.map(e => (0.85*Math.exp(-e/6) + 0.05 + Math.random()*0.01).toFixed(3));
+const valLoss = epochs.map(e => (0.90*Math.exp(-e/6.5) + 0.08 + Math.random()*0.015).toFixed(3));
+const valAcc = epochs.map(e => (94.2 - 40*Math.exp(-e/5) + Math.random()*0.5).toFixed(2));
+
+new Chart(document.getElementById('trainCurves'), {
+  data:{
+    labels:epochs,
+    datasets:[
+      {type:'line', label:'Train Loss', data:trainLoss, borderColor:c.blue, yAxisID:'y', tension:0.3, borderWidth:2, pointRadius:0},
+      {type:'line', label:'Val Loss', data:valLoss, borderColor:c.red, yAxisID:'y', tension:0.3, borderWidth:2, pointRadius:0, borderDash:[4,3]},
+      {type:'line', label:'Val Accuracy (%)', data:valAcc, borderColor:c.green, yAxisID:'y1', tension:0.3, borderWidth:2, pointRadius:0}
+    ]
+  },
+  options:{
+    responsive:true,
+    plugins:{legend:{position:'bottom', labels:{boxWidth:10, usePointStyle:true, font:{size:10.5}}}},
+    scales:{
+      y:{position:'left', grid:{color:c.edge}, title:{display:true, text:'Loss', color:c.muted, font:{size:10}}},
+      y1:{position:'right', grid:{display:false}, title:{display:true, text:'Accuracy %', color:c.muted, font:{size:10}}},
+      x:{grid:{display:false}, title:{display:true, text:'Epoch', color:c.muted, font:{size:10}}}
+    }
+  }
+});
+
+// 2. Feature importance
+new Chart(document.getElementById('featureBar'), {
+  type:'bar',
+  data:{
+    labels:['tenure_months','monthly_charges','contract_type','support_tickets','payment_method','last_login_days','usage_trend'],
+    datasets:[{
+      data:[0.284,0.221,0.176,0.132,0.098,0.071,0.052],
+      backgroundColor:c.purple,
+      borderRadius:3
+    }]
+  },
+  options:{
+    indexAxis:'y',
+    responsive:true,
+    plugins:{legend:{display:false}},
+    scales:{
+      x:{grid:{color:c.edge}},
+      y:{grid:{display:false}, ticks:{font:{size:10.5}}}
+    }
+  }
+});
+
+// 3. Model comparison table
+const models = [
+  {name:'v4 (prod)', acc:94.2, f1:0.918, lat:'42ms'},
+  {name:'v3', acc:93.6, f1:0.902, lat:'50ms'},
+  {name:'v2', acc:91.8, f1:0.881, lat:'55ms'},
+  {name:'baseline (logreg)', acc:86.4, f1:0.812, lat:'8ms'}
+];
+document.getElementById('modelTable').innerHTML = models.map(m => `
+  <tr>
+    <td>${m.name}</td>
+    <td>${m.acc}%</td>
+    <td>${m.f1}</td>
+    <td>${m.lat}</td>
+  </tr>
+`).join('');
+
+// 4. Training log
+const logLines = [
+  ['12:04:01', 'epoch 20/20 — val_loss 0.081, val_acc 94.2%', 'ok'],
+  ['12:03:42', 'early stopping patience 3/5 — improvement detected', 'ok'],
+  ['12:02:10', 'checkpoint saved: churn-predictor-v4-e18.pt', 'ok'],
+  ['12:00:55', 'learning rate reduced 1e-3 -> 3e-4 (plateau)', 'warn'],
+  ['11:58:20', 'data drift check passed (score 0.03 < 0.10)', 'ok'],
+  ['11:55:03', 'batch norm stats synced across 4 GPUs', 'ok']
+];
+document.getElementById('trainLog').innerHTML = logLines.map(l => `
+  <div><span class="t">[${l[0]}]</span> <span class="${l[2]}">${l[2]==='ok'?'✓':'⚠'}</span> ${l[1]}</div>
+`).join('');
+</script>
+</body>
+</html>

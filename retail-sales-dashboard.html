@@ -1,0 +1,359 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Ledger & Ware — Retail Sales Analytics</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+  :root{
+    --plum:#3D1B3F;
+    --plum-deep:#2A1129;
+    --sage:#EEF1EA;
+    --gold:#C99A2E;
+    --coral:#D9483B;
+    --ink:#241B26;
+    --paper:#F7F5F0;
+    --line:#D8D2C6;
+    --green-up:#2F6B4F;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    background:var(--sage);
+    color:var(--ink);
+    font-family:'Inter',sans-serif;
+    padding:32px;
+  }
+  .wrap{max-width:1280px;margin:0 auto;}
+
+  header{
+    display:flex;
+    justify-content:space-between;
+    align-items:flex-end;
+    border-bottom:3px solid var(--plum);
+    padding-bottom:20px;
+    margin-bottom:28px;
+    flex-wrap:wrap;
+    gap:16px;
+  }
+  .brand-eyebrow{
+    font-family:'JetBrains Mono',monospace;
+    font-size:11px;
+    letter-spacing:.18em;
+    text-transform:uppercase;
+    color:var(--coral);
+    margin-bottom:6px;
+  }
+  h1{
+    font-family:'Fraunces',serif;
+    font-weight:600;
+    font-size:38px;
+    margin:0;
+    line-height:1.05;
+    color:var(--plum-deep);
+  }
+  .subtitle{font-size:13px;color:#5b5460;margin-top:6px;max-width:480px;}
+  .period-tag{
+    font-family:'JetBrains Mono',monospace;
+    font-size:12px;
+    background:var(--plum);
+    color:var(--paper);
+    padding:8px 14px;
+    border-radius:2px;
+    white-space:nowrap;
+  }
+
+  /* KPI shelf tags */
+  .kpi-row{
+    display:grid;
+    grid-template-columns:repeat(4,1fr);
+    gap:16px;
+    margin-bottom:28px;
+  }
+  .kpi{
+    position:relative;
+    background:var(--paper);
+    border:1px solid var(--line);
+    border-radius:4px;
+    padding:18px 18px 16px;
+    overflow:hidden;
+  }
+  .kpi::before{
+    content:"";
+    position:absolute;
+    left:0;top:0;bottom:0;
+    width:5px;
+    background:var(--gold);
+  }
+  .kpi.up::before{background:var(--green-up);}
+  .kpi.down::before{background:var(--coral);}
+  .kpi-label{
+    font-family:'JetBrains Mono',monospace;
+    font-size:10.5px;
+    letter-spacing:.1em;
+    text-transform:uppercase;
+    color:#8a8290;
+  }
+  .kpi-value{
+    font-family:'Fraunces',serif;
+    font-size:30px;
+    font-weight:600;
+    margin:6px 0 4px;
+    color:var(--plum-deep);
+  }
+  .kpi-delta{font-size:12px;font-weight:600;}
+  .kpi-delta.pos{color:var(--green-up);}
+  .kpi-delta.neg{color:var(--coral);}
+
+  .grid{
+    display:grid;
+    grid-template-columns:1.4fr 1fr;
+    gap:16px;
+    margin-bottom:16px;
+  }
+  .panel{
+    background:var(--paper);
+    border:1px solid var(--line);
+    border-radius:4px;
+    padding:20px 22px;
+  }
+  .panel h2{
+    font-family:'Fraunces',serif;
+    font-size:16px;
+    font-weight:600;
+    margin:0 0 14px;
+    color:var(--plum-deep);
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+  }
+  .tag{
+    font-family:'JetBrains Mono',monospace;
+    font-size:10px;
+    color:#8a8290;
+    text-transform:uppercase;
+    letter-spacing:.08em;
+  }
+  .full-row{grid-column:1/-1;}
+  canvas{max-height:280px;}
+
+  table{width:100%;border-collapse:collapse;font-size:13px;}
+  th{
+    text-align:left;
+    font-family:'JetBrains Mono',monospace;
+    font-size:10.5px;
+    text-transform:uppercase;
+    letter-spacing:.06em;
+    color:#8a8290;
+    border-bottom:2px solid var(--line);
+    padding:8px 6px;
+  }
+  td{padding:9px 6px;border-bottom:1px dashed var(--line);}
+  tr:last-child td{border-bottom:none;}
+  .bar-cell{display:flex;align-items:center;gap:8px;}
+  .bar-track{flex:1;height:6px;background:var(--sage);border-radius:3px;overflow:hidden;}
+  .bar-fill{height:100%;background:var(--gold);}
+
+  .footer-note{
+    font-family:'JetBrains Mono',monospace;
+    font-size:11px;
+    color:#8a8290;
+    text-align:center;
+    margin-top:24px;
+    padding-top:16px;
+    border-top:1px dashed var(--line);
+  }
+
+  @media (max-width:900px){
+    .kpi-row{grid-template-columns:repeat(2,1fr);}
+    .grid{grid-template-columns:1fr;}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <div>
+      <div class="brand-eyebrow">Ledger &amp; Ware · Retail Ops</div>
+      <h1>Retail Sales Analytics</h1>
+      <div class="subtitle">Store performance, category mix, and regional trends across the last 12 months (sample dataset).</div>
+    </div>
+    <div class="period-tag">FY2026 · Jan–Dec</div>
+  </header>
+
+  <div class="kpi-row">
+    <div class="kpi up">
+      <div class="kpi-label">Total Revenue</div>
+      <div class="kpi-value">$4.82M</div>
+      <div class="kpi-delta pos">▲ 12.4% vs LY</div>
+    </div>
+    <div class="kpi up">
+      <div class="kpi-label">Units Sold</div>
+      <div class="kpi-value">186,420</div>
+      <div class="kpi-delta pos">▲ 7.1% vs LY</div>
+    </div>
+    <div class="kpi down">
+      <div class="kpi-label">Avg. Basket Size</div>
+      <div class="kpi-value">$41.30</div>
+      <div class="kpi-delta neg">▼ 2.3% vs LY</div>
+    </div>
+    <div class="kpi up">
+      <div class="kpi-label">Repeat Customer Rate</div>
+      <div class="kpi-value">38.6%</div>
+      <div class="kpi-delta pos">▲ 4.0 pts vs LY</div>
+    </div>
+  </div>
+
+  <div class="grid">
+    <div class="panel">
+      <h2>Monthly Revenue Trend <span class="tag">$, thousands</span></h2>
+      <canvas id="revenueTrend"></canvas>
+    </div>
+    <div class="panel">
+      <h2>Revenue by Category <span class="tag">share of total</span></h2>
+      <canvas id="categoryDonut"></canvas>
+    </div>
+  </div>
+
+  <div class="grid">
+    <div class="panel">
+      <h2>Regional Performance <span class="tag">revenue vs target</span></h2>
+      <canvas id="regionBar"></canvas>
+    </div>
+    <div class="panel">
+      <h2>Top 6 Products</h2>
+      <table>
+        <thead><tr><th>Product</th><th>Units</th><th>Revenue Share</th></tr></thead>
+        <tbody id="topProducts"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="panel full-row">
+    <h2>New vs Returning Customers <span class="tag">weekly, last 12 weeks</span></h2>
+    <canvas id="customerArea" style="max-height:220px;"></canvas>
+  </div>
+
+  <div class="footer-note">Sample / synthetic data for portfolio demonstration purposes only · Built with Chart.js</div>
+</div>
+
+<script>
+const palette = {
+  plum:'#3D1B3F', plumDeep:'#2A1129', gold:'#C99A2E', coral:'#D9483B',
+  green:'#2F6B4F', sage:'#EEF1EA', ink:'#241B26', line:'#D8D2C6'
+};
+Chart.defaults.font.family = "'Inter', sans-serif";
+Chart.defaults.color = '#5b5460';
+
+// 1. Revenue trend
+const months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const revenue2026 = [312,298,341,355,378,402,389,410,436,455,448,592];
+const revenue2025 = [289,275,301,318,330,349,355,362,371,388,392,470];
+
+new Chart(document.getElementById('revenueTrend'), {
+  type:'line',
+  data:{
+    labels:months,
+    datasets:[
+      {label:'FY2026', data:revenue2026, borderColor:palette.plum, backgroundColor:'rgba(61,27,63,0.08)', fill:true, tension:0.35, borderWidth:2.5, pointRadius:3, pointBackgroundColor:palette.plum},
+      {label:'FY2025', data:revenue2025, borderColor:palette.gold, borderDash:[5,4], fill:false, tension:0.35, borderWidth:2, pointRadius:0}
+    ]
+  },
+  options:{
+    responsive:true,
+    plugins:{legend:{position:'bottom', labels:{boxWidth:12, usePointStyle:true}}},
+    scales:{
+      y:{grid:{color:palette.line}, ticks:{callback:v=>'$'+v+'k'}},
+      x:{grid:{display:false}}
+    }
+  }
+});
+
+// 2. Category donut
+new Chart(document.getElementById('categoryDonut'), {
+  type:'doughnut',
+  data:{
+    labels:['Apparel','Home & Living','Electronics','Beauty','Grocery','Other'],
+    datasets:[{
+      data:[28,22,19,14,11,6],
+      backgroundColor:[palette.plum, palette.gold, palette.coral, '#7A5C82', palette.green, '#C7BFB4'],
+      borderColor:'#F7F5F0',
+      borderWidth:3
+    }]
+  },
+  options:{
+    responsive:true,
+    cutout:'62%',
+    plugins:{legend:{position:'right', labels:{boxWidth:12, usePointStyle:true, font:{size:11}}}}
+  }
+});
+
+// 3. Regional bar (actual vs target)
+new Chart(document.getElementById('regionBar'), {
+  type:'bar',
+  data:{
+    labels:['Northeast','Southeast','Midwest','Southwest','West','International'],
+    datasets:[
+      {label:'Actual', data:[1120,890,760,640,980,410], backgroundColor:palette.plum, borderRadius:3},
+      {label:'Target', data:[1000,850,800,700,900,450], backgroundColor:palette.sage, borderColor:palette.gold, borderWidth:2, borderRadius:3}
+    ]
+  },
+  options:{
+    responsive:true,
+    plugins:{legend:{position:'bottom', labels:{boxWidth:12, usePointStyle:true}}},
+    scales:{
+      y:{grid:{color:palette.line}, ticks:{callback:v=>'$'+v+'k'}},
+      x:{grid:{display:false}}
+    }
+  }
+});
+
+// 4. Top products table
+const products = [
+  {name:'Oat-Weave Throw Blanket', units:8420, share:64},
+  {name:'Cast Iron Skillet 10"', units:7110, share:56},
+  {name:'Noise-Cancel Earbuds X2', units:6540, share:52},
+  {name:'Linen Button Shirt', units:6120, share:48},
+  {name:'Ceramic Pour-Over Set', units:5380, share:42},
+  {name:'Vitamin C Serum 30ml', units:4990, share:38}
+];
+document.getElementById('topProducts').innerHTML = products.map(p => `
+  <tr>
+    <td>${p.name}</td>
+    <td>${p.units.toLocaleString()}</td>
+    <td>
+      <div class="bar-cell">
+        <div class="bar-track"><div class="bar-fill" style="width:${p.share}%"></div></div>
+        <span style="font-family:'JetBrains Mono',monospace;font-size:11px;">${p.share}%</span>
+      </div>
+    </td>
+  </tr>
+`).join('');
+
+// 5. New vs returning
+const weeks = Array.from({length:12}, (_,i)=>'W'+(i+1));
+new Chart(document.getElementById('customerArea'), {
+  type:'line',
+  data:{
+    labels:weeks,
+    datasets:[
+      {label:'Returning', data:[210,225,198,240,255,262,270,281,290,301,310,325], backgroundColor:'rgba(47,107,79,0.25)', borderColor:palette.green, fill:true, tension:0.3, pointRadius:0},
+      {label:'New', data:[180,172,190,165,175,168,182,177,190,185,178,192], backgroundColor:'rgba(217,72,59,0.2)', borderColor:palette.coral, fill:true, tension:0.3, pointRadius:0}
+    ]
+  },
+  options:{
+    responsive:true,
+    plugins:{legend:{position:'bottom', labels:{boxWidth:12, usePointStyle:true}}},
+    scales:{
+      y:{grid:{color:palette.line}, stacked:false},
+      x:{grid:{display:false}}
+    }
+  }
+});
+</script>
+</body>
+</html>

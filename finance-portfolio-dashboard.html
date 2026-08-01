@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Northgate Desk — Portfolio Performance</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=IBM+Plex+Mono:wght@400;500;600&family=Inter:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+  :root{
+    --bg:#0B1120;
+    --panel:#111A2E;
+    --panel-2:#0E1626;
+    --edge:#22304A;
+    --text:#E7E9EE;
+    --muted:#7C889E;
+    --gain:#00C896;
+    --loss:#FF5A5F;
+    --gold:#D4AF37;
+    --blue:#5B8DEF;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    background:var(--bg);
+    background-image:
+      radial-gradient(circle at 15% 0%, rgba(91,141,239,0.10), transparent 45%),
+      radial-gradient(circle at 90% 10%, rgba(212,175,55,0.07), transparent 40%);
+    color:var(--text);
+    font-family:'Inter',sans-serif;
+    padding:32px;
+  }
+  .wrap{max-width:1300px;margin:0 auto;}
+
+  header{
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    margin-bottom:24px;
+    flex-wrap:wrap;
+    gap:14px;
+  }
+  .brand{display:flex;align-items:center;gap:12px;}
+  .brand-mark{
+    width:34px;height:34px;border-radius:8px;
+    background:linear-gradient(135deg, var(--gold), #8a6d1a);
+    display:flex;align-items:center;justify-content:center;
+    font-family:'Space Grotesk',sans-serif;font-weight:700;color:#0B1120;font-size:16px;
+  }
+  h1{
+    font-family:'Space Grotesk',sans-serif;
+    font-weight:700;
+    font-size:26px;
+    margin:0;
+    letter-spacing:-0.01em;
+  }
+  .brand-sub{font-size:12px;color:var(--muted);margin-top:2px;}
+  .ticker-strip{
+    display:flex;gap:20px;
+    font-family:'IBM Plex Mono',monospace;
+    font-size:12.5px;
+    flex-wrap:wrap;
+  }
+  .ticker-item{display:flex;gap:6px;align-items:baseline;}
+  .ticker-item .sym{color:var(--muted);}
+  .ticker-item .chg.pos{color:var(--gain);}
+  .ticker-item .chg.neg{color:var(--loss);}
+
+  .kpi-row{
+    display:grid;
+    grid-template-columns:repeat(4,1fr);
+    gap:14px;
+    margin-bottom:16px;
+  }
+  .kpi{
+    background:linear-gradient(180deg, var(--panel), var(--panel-2));
+    border:1px solid var(--edge);
+    border-radius:10px;
+    padding:18px 20px;
+  }
+  .kpi-label{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.08em;}
+  .kpi-value{
+    font-family:'IBM Plex Mono',monospace;
+    font-size:26px;
+    font-weight:600;
+    margin:8px 0 4px;
+  }
+  .kpi-delta{font-family:'IBM Plex Mono',monospace;font-size:12px;}
+  .kpi-delta.pos{color:var(--gain);}
+  .kpi-delta.neg{color:var(--loss);}
+
+  .grid{
+    display:grid;
+    grid-template-columns:1.5fr 1fr;
+    gap:14px;
+    margin-bottom:14px;
+  }
+  .panel{
+    background:linear-gradient(180deg, var(--panel), var(--panel-2));
+    border:1px solid var(--edge);
+    border-radius:10px;
+    padding:20px 22px;
+  }
+  .panel h2{
+    font-family:'Space Grotesk',sans-serif;
+    font-size:15px;
+    font-weight:600;
+    margin:0 0 14px;
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+  }
+  .tag{
+    font-family:'IBM Plex Mono',monospace;
+    font-size:10.5px;
+    color:var(--muted);
+    text-transform:uppercase;
+    letter-spacing:.06em;
+  }
+  .full-row{grid-column:1/-1;}
+
+  table{width:100%;border-collapse:collapse;font-size:13px;}
+  th{
+    text-align:left;
+    font-family:'IBM Plex Mono',monospace;
+    font-size:10.5px;
+    text-transform:uppercase;
+    color:var(--muted);
+    border-bottom:1px solid var(--edge);
+    padding:8px 6px;
+  }
+  td{padding:10px 6px;border-bottom:1px solid var(--edge);font-family:'IBM Plex Mono',monospace;font-size:12.5px;}
+  tr:last-child td{border-bottom:none;}
+  .pos{color:var(--gain);}
+  .neg{color:var(--loss);}
+
+  .footer-note{
+    font-family:'IBM Plex Mono',monospace;
+    font-size:11px;
+    color:var(--muted);
+    text-align:center;
+    margin-top:22px;
+    padding-top:14px;
+    border-top:1px solid var(--edge);
+  }
+
+  @media (max-width:900px){
+    .kpi-row{grid-template-columns:repeat(2,1fr);}
+    .grid{grid-template-columns:1fr;}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <div class="brand">
+      <div class="brand-mark">N</div>
+      <div>
+        <h1>Northgate Desk</h1>
+        <div class="brand-sub">Portfolio performance & risk monitor</div>
+      </div>
+    </div>
+    <div class="ticker-strip">
+      <div class="ticker-item"><span class="sym">S&amp;P 500</span><span class="chg pos">+0.62%</span></div>
+      <div class="ticker-item"><span class="sym">NASDAQ</span><span class="chg pos">+0.94%</span></div>
+      <div class="ticker-item"><span class="sym">10Y YIELD</span><span class="chg neg">-0.03</span></div>
+      <div class="ticker-item"><span class="sym">VIX</span><span class="chg neg">-1.2%</span></div>
+    </div>
+  </header>
+
+  <div class="kpi-row">
+    <div class="kpi">
+      <div class="kpi-label">Portfolio Value</div>
+      <div class="kpi-value">$2,148,300</div>
+      <div class="kpi-delta pos">▲ +14.7% YTD</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">1-Day P/L</div>
+      <div class="kpi-value">+$18,240</div>
+      <div class="kpi-delta pos">▲ +0.86%</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">Sharpe Ratio</div>
+      <div class="kpi-value">1.42</div>
+      <div class="kpi-delta pos">▲ 0.11 vs Q3</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">Max Drawdown</div>
+      <div class="kpi-value">-8.3%</div>
+      <div class="kpi-delta neg">Feb 2026</div>
+    </div>
+  </div>
+
+  <div class="grid">
+    <div class="panel">
+      <h2>Portfolio Value vs Benchmark <span class="tag">12 months</span></h2>
+      <canvas id="valueTrend"></canvas>
+    </div>
+    <div class="panel">
+      <h2>Asset Allocation <span class="tag">by class</span></h2>
+      <canvas id="allocDonut"></canvas>
+    </div>
+  </div>
+
+  <div class="grid">
+    <div class="panel">
+      <h2>Monthly Returns <span class="tag">%, last 12 months</span></h2>
+      <canvas id="returnsBar"></canvas>
+    </div>
+    <div class="panel">
+      <h2>Top Holdings</h2>
+      <table>
+        <thead><tr><th>Ticker</th><th>Weight</th><th>Return</th></tr></thead>
+        <tbody id="holdings"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="panel full-row">
+    <h2>Rolling Volatility <span class="tag">30-day, annualized</span></h2>
+    <canvas id="volLine" style="max-height:200px;"></canvas>
+  </div>
+
+  <div class="footer-note">Sample / synthetic data for portfolio demonstration purposes only · Not investment advice · Built with Chart.js</div>
+</div>
+
+<script>
+const c = { gain:'#00C896', loss:'#FF5A5F', gold:'#D4AF37', blue:'#5B8DEF', muted:'#7C889E', edge:'#22304A', purple:'#B18AF0' };
+Chart.defaults.font.family = "'Inter', sans-serif";
+Chart.defaults.color = c.muted;
+
+const months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+
+// 1. Value trend
+new Chart(document.getElementById('valueTrend'), {
+  type:'line',
+  data:{
+    labels:months,
+    datasets:[
+      {label:'Portfolio', data:[1875,1840,1790,1862,1910,1955,1998,2045,2070,2098,2112,2148], borderColor:c.gold, backgroundColor:'rgba(212,175,55,0.08)', fill:true, tension:0.35, borderWidth:2.5, pointRadius:0},
+      {label:'S&P 500 (indexed)', data:[1875,1855,1820,1865,1900,1930,1960,1985,2005,2020,2030,2055], borderColor:c.blue, borderDash:[5,4], fill:false, tension:0.35, borderWidth:2, pointRadius:0}
+    ]
+  },
+  options:{
+    responsive:true,
+    plugins:{legend:{position:'bottom', labels:{color:'#E7E9EE', boxWidth:12, usePointStyle:true}}},
+    scales:{
+      y:{grid:{color:c.edge}, ticks:{color:c.muted, callback:v=>'$'+v+'k'}},
+      x:{grid:{display:false}, ticks:{color:c.muted}}
+    }
+  }
+});
+
+// 2. Allocation donut
+new Chart(document.getElementById('allocDonut'), {
+  type:'doughnut',
+  data:{
+    labels:['Equities','Fixed Income','Real Estate','Commodities','Cash'],
+    datasets:[{
+      data:[52,24,12,7,5],
+      backgroundColor:[c.gold, c.blue, c.gain, c.purple, '#3A4A66'],
+      borderColor:'#111A2E',
+      borderWidth:3
+    }]
+  },
+  options:{
+    responsive:true,
+    cutout:'62%',
+    plugins:{legend:{position:'right', labels:{color:'#E7E9EE', boxWidth:12, usePointStyle:true, font:{size:11}}}}
+  }
+});
+
+// 3. Monthly returns bar (color by sign)
+const rets = [1.2,-0.8,2.1,1.6,0.9,1.4,0.6,1.8,0.7,-0.3,1.1,2.3];
+new Chart(document.getElementById('returnsBar'), {
+  type:'bar',
+  data:{
+    labels:months,
+    datasets:[{
+      data:rets,
+      backgroundColor: rets.map(v => v>=0 ? c.gain : c.loss),
+      borderRadius:3
+    }]
+  },
+  options:{
+    responsive:true,
+    plugins:{legend:{display:false}},
+    scales:{
+      y:{grid:{color:c.edge}, ticks:{color:c.muted, callback:v=>v+'%'}},
+      x:{grid:{display:false}, ticks:{color:c.muted}}
+    }
+  }
+});
+
+// 4. Holdings table
+const holdings = [
+  {ticker:'NVDA', weight:14.2, ret:38.6},
+  {ticker:'MSFT', weight:11.8, ret:21.4},
+  {ticker:'VTI', weight:10.5, ret:16.9},
+  {ticker:'AAPL', weight:9.1, ret:12.2},
+  {ticker:'BND', weight:8.7, ret:-1.8},
+  {ticker:'GLD', weight:6.3, ret:9.4}
+];
+document.getElementById('holdings').innerHTML = holdings.map(h => `
+  <tr>
+    <td>${h.ticker}</td>
+    <td>${h.weight}%</td>
+    <td class="${h.ret>=0?'pos':'neg'}">${h.ret>=0?'+':''}${h.ret}%</td>
+  </tr>
+`).join('');
+
+// 5. Rolling volatility
+const days = Array.from({length:12}, (_,i)=>'W'+(i+1));
+new Chart(document.getElementById('volLine'), {
+  type:'line',
+  data:{
+    labels:days,
+    datasets:[{
+      label:'Annualized Vol',
+      data:[11.2,10.8,13.4,15.1,14.2,12.6,11.9,13.8,16.2,14.9,12.3,11.5],
+      borderColor:c.purple,
+      backgroundColor:'rgba(177,138,240,0.12)',
+      fill:true, tension:0.3, borderWidth:2, pointRadius:0
+    }]
+  },
+  options:{
+    responsive:true,
+    plugins:{legend:{display:false}},
+    scales:{
+      y:{grid:{color:c.edge}, ticks:{color:c.muted, callback:v=>v+'%'}},
+      x:{grid:{display:false}, ticks:{color:c.muted}}
+    }
+  }
+});
+</script>
+</body>
+</html>
